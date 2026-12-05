@@ -59,19 +59,69 @@
     margin-top: clamp(2rem, 4.6vw, 3.5rem);
 }
 
-.landing-hero__actions a {
+.landing-hero__actions a,
+.landing-hero__actions button {
     padding: 1rem 2.5rem;
+    border: 0;
     border-radius: 1rem;
     background: #111;
     color: #fff;
+    font-family: inherit;
     font-size: clamp(1rem, 2vw, 1.5rem);
     font-weight: 600;
     line-height: 1.4;
     letter-spacing: -0.02em;
 }
 
-.landing-hero__actions a:hover {
+.landing-hero__actions button {
+    cursor: pointer;
+}
+
+.landing-hero__actions a:hover,
+.landing-hero__actions button:hover {
     background: #303030;
+}
+
+.landing-demo {
+    width: min(48rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    margin: auto;
+    border: 0;
+    border-radius: 1rem;
+    background: #fff;
+    color: #111;
+}
+
+.landing-demo::backdrop {
+    background: rgb(0 0 0 / 70%);
+}
+
+.landing-demo__panel {
+    padding: 1rem;
+}
+
+.landing-demo__controls {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+}
+
+.landing-demo__controls button {
+    padding: 0.375rem 0.875rem;
+    border: 1px solid #e0ded9;
+    border-radius: 0.5rem;
+    background: #f7f7f5;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.landing-demo__video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: #111;
 }
 
 .landing-hero__preview {

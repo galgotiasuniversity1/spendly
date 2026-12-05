@@ -19,8 +19,24 @@
     </p>
     <div class="landing-hero__actions">
         <a href="{{ url_for('register') }}">Create free account</a>
-        <a href="#spending-preview">See how it works</a>
+        <button type="button" id="open-spendly-demo" aria-haspopup="dialog">See how it works</button>
     </div>
+
+    <dialog class="landing-demo" id="spendly-demo" aria-label="See how Spendly works">
+        <div class="landing-demo__panel">
+            <form method="dialog" class="landing-demo__controls">
+                <button type="submit" autofocus>Close</button>
+            </form>
+            <iframe
+                class="landing-demo__video"
+                title="Spendly demo video"
+                data-video-url="https://www.youtube.com/embed/M7lc1UVf-VE"
+                allow="encrypted-media; picture-in-picture"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+            ></iframe>
+        </div>
+    </dialog>
 
     <div class="landing-hero__preview" id="spending-preview" role="group" aria-label="Example spending dashboard">
         <div class="landing-hero__dots" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -74,4 +90,29 @@
     </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const demoTrigger = document.getElementById('open-spendly-demo');
+    const demoDialog = document.getElementById('spendly-demo');
+    const demoVideo = demoDialog.querySelector('iframe');
+
+    demoTrigger.addEventListener('click', () => {
+        demoDialog.showModal();
+        demoVideo.src = demoVideo.dataset.videoUrl;
+    });
+
+    demoDialog.addEventListener('click', (event) => {
+        if (event.target === demoDialog) {
+            demoDialog.close();
+        }
+    });
+
+    demoDialog.addEventListener('close', () => {
+        if (!demoDialog.open) {
+            demoVideo.removeAttribute('src');
+        }
+    });
+</script>
 {% endblock %}
