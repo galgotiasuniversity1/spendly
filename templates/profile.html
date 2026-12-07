@@ -10,7 +10,6 @@
     <div class="profile-page">
         <header class="profile-header">
             <h1>Profile</h1>
-            <p>Sample data</p>
         </header>
 
         <section class="profile-section profile-identity" aria-labelledby="profile-name">
@@ -25,7 +24,7 @@
         <dl class="profile-stats" aria-label="Spending summary">
             <div class="stat-card">
                 <dt>Total spent</dt>
-                <dd class="profile-money">₹{{ '{:,}'.format(summary.total_spent) }}</dd>
+                <dd class="profile-money">₹{{ '{:,.2f}'.format(summary.total_spent) }}</dd>
             </div>
             <div class="stat-card">
                 <dt>Transactions</dt>
@@ -56,8 +55,10 @@
                                     <td class="tx-date">{{ transaction.date }}</td>
                                     <td>{{ transaction.description }}</td>
                                     <td><span class="cat-badge cat-badge--{{ transaction.category_slug }}">{{ transaction.category }}</span></td>
-                                    <td class="tx-amount profile-money">₹{{ '{:,}'.format(transaction.amount) }}</td>
+                                    <td class="tx-amount profile-money">₹{{ '{:,.2f}'.format(transaction.amount) }}</td>
                                 </tr>
+                            {% else %}
+                                <tr><td colspan="4">No transactions yet.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
@@ -70,8 +71,10 @@
                     {% for item in category_totals %}
                         <li>
                             <span class="cat-badge cat-badge--{{ item.category_slug }}">{{ item.category }}</span>
-                            <span class="profile-money">₹{{ '{:,}'.format(item.amount) }}</span>
+                            <span class="profile-money">₹{{ '{:,.2f}'.format(item.amount) }} ({{ item.pct }}%)</span>
                         </li>
+                    {% else %}
+                        <li>No category totals yet.</li>
                     {% endfor %}
                 </ul>
             </section>
