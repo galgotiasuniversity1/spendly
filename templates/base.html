@@ -18,8 +18,11 @@
                 <span class="brand-icon">◈</span>
                 <span class="brand-name">Spendly</span>
             </a>
-            <div class="nav-links">
+            <div class="nav-links{% if session.get('user_id') %} nav-links-signed-in{% endif %}">
                 {% if 'user_id' in session %}
+                    <a class="nav-profile" href="{{ url_for('profile') }}"{% if request.endpoint == 'profile' %} aria-current="page"{% endif %}>
+                        {{ profile_user.name if profile_user is defined else 'Profile' }}
+                    </a>
                     <form method="POST" action="{{ url_for('logout') }}">
                         <input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
                         <button type="submit" class="nav-cta">Sign out</button>

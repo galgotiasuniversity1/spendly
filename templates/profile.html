@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="profile-page">
+        <header class="profile-header">
+            <h1>Profile</h1>
+            <p>Sample data</p>
+        </header>
+
+        <section class="profile-section profile-identity" aria-labelledby="profile-name">
+            <span class="profile-avatar" aria-hidden="true">{{ profile_user.initials }}</span>
+            <div>
+                <h2 id="profile-name">{{ profile_user.name }}</h2>
+                <p>{{ profile_user.email }}</p>
+                <p>Member since {{ profile_user.member_since }}</p>
+            </div>
+        </section>
+
+        <dl class="profile-stats" aria-label="Spending summary">
+            <div class="stat-card">
+                <dt>Total spent</dt>
+                <dd class="profile-money">₹{{ '{:,}'.format(summary.total_spent) }}</dd>
+            </div>
+            <div class="stat-card">
+                <dt>Transactions</dt>
+                <dd>{{ summary.transaction_count }}</dd>
+            </div>
+            <div class="stat-card">
+                <dt>Top category</dt>
+                <dd>{{ summary.top_category }}</dd>
+            </div>
+        </dl>
+
+        <div class="profile-details">
+            <section class="profile-section" aria-labelledby="recent-transactions">
+                <h2 id="recent-transactions">Recent transactions</h2>
+                <div class="tx-table-wrapper" tabindex="0" role="region" aria-labelledby="recent-transactions">
+                    <table class="tx-table" aria-labelledby="recent-transactions">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Description</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="tx-amount">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions %}
+                                <tr>
+                                    <td class="tx-date">{{ transaction.date }}</td>
+                                    <td>{{ transaction.description }}</td>
+                                    <td><span class="cat-badge cat-badge--{{ transaction.category_slug }}">{{ transaction.category }}</span></td>
+                                    <td class="tx-amount profile-money">₹{{ '{:,}'.format(transaction.amount) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="profile-section" aria-labelledby="category-breakdown">
+                <h2 id="category-breakdown">Category breakdown</h2>
+                <ul class="profile-categories">
+                    {% for item in category_totals %}
+                        <li>
+                            <span class="cat-badge cat-badge--{{ item.category_slug }}">{{ item.category }}</span>
+                            <span class="profile-money">₹{{ '{:,}'.format(item.amount) }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+    </div>
+{% endblock %}
