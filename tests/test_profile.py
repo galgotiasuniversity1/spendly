@@ -28,7 +28,7 @@ def test_guest_cannot_open_profile(client):
     assert b'href="/profile"' not in client.get("/").data
 
 
-def test_signed_in_profile_renders_consistent_sample_data_and_allows_sign_out(client):
+def test_signed_in_profile_renders_seed_data_and_allows_sign_out(client):
     login = client.get("/login")
     response = client.post("/login", data={
         "email": "demo@spendly.com",
@@ -50,12 +50,11 @@ def test_signed_in_profile_renders_consistent_sample_data_and_allows_sign_out(cl
         response = client.get("/profile")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert re.search(r'href="/profile" aria-current="page">\s*Asha Mehta', html)
-    assert html.count("<tr>") == 5
+    assert re.search(r'href="/profile" aria-current="page">\s*Demo User', html)
+    assert html.count("<tr>") == 9
     for value in (
-        "Sample data", "asha@example.com", "12 Jan 2026", "₹2,400",
-        "<dd>4</dd>", "<dd>Food</dd>", "₹1,350", "₹600", "₹450",
-        "Groceries", "Metro top-up", "Stationery", "Coffee",
+        "demo@spendly.com", "₹191.10", "<dd>8</dd>", "<dd>Bills</dd>",
+        "Groceries", "Train fare", "Internet", "Lunch",
         "cat-badge--food", "cat-badge--transport", "cat-badge--shopping",
     ):
         assert value in html
@@ -65,12 +64,39 @@ def test_signed_in_profile_renders_consistent_sample_data_and_allows_sign_out(cl
     for transaction in context["transactions"]:
         totals[transaction["category"]] += transaction["amount"]
     assert totals == {item["category"]: item["amount"] for item in context["category_totals"]}
-    assert context["summary"] == {
-        "total_spent": sum(totals.values()),
-        "transaction_count": len(context["transactions"]),
-        "top_category": totals.most_common(1)[0][0],
-    }
+    assert round(context["summary"]["total_spent"], 2) == 191.10
+    assert context["summary"]["transaction_count"] == 8
+    assert context["summary"]["top_category"] == "Bills"
+    assert len(context["category_totals"]) == 7
+    assert sum(item["pct"] for item in context["category_totals"]) == 100
+    assert html.index("Groceries") < html.index("Lunch")
 
     logout = client.post("/logout", data={"csrf_token": form_token(response)})
     assert (logout.status_code, logout.location) == (303, "/")
     assert client.get("/profile").location == "/login"
+
+
+def test_new_account_profile_is_empty_and_excludes_seed_data(client):
+    client.post("/register", data={
+        "name": "New User", "email": "new@example.com", "password": "password123",
+    })
+    login = client.get("/login")
+    client.post("/login", data={
+        "email": "new@example.com", "password": "password123",
+        "csrf_token": form_token(login),
+    })
+    response = client.get("/profile")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    for value in ("New User", "₹0.00", "<dd>0</dd>", "No transactions yet.", "No category totals yet."):
+        assert value in html
+    assert "demo@spendly.com" not in html
+    assert "Groceries" not in html
+
+
+def test_missing_profile_user_clears_session(client):
+    with client.session_transaction() as session:
+        session["user_id"] = 999
+    response = client.get("/profile")
+    assert (response.status_code, response.location) == (302, "/login")
+    assert client.get("/login").status_code == 200

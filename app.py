@@ -3,12 +3,19 @@ import re
 import secrets
 import sqlite3
 from contextlib import closing
+from datetime import datetime
 
 
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import get_db, init_db, seed_db
+from database.queries import (
+    get_category_breakdown,
+    get_recent_transactions,
+    get_summary_stats,
+    get_user_by_id,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "")
@@ -158,32 +165,45 @@ def logout():
 # Profile                                                            #
 # ------------------------------------------------------------------ #
 
+def category_slug(category):
+    slug = category.lower()
+    return slug if slug in {"food", "transport", "shopping"} else "other"
+
+
 @app.route("/profile")
 def profile():
-    if not session.get("user_id"):
+    user_id = session.get("user_id")
+    if not user_id:
         return redirect(url_for("login"))
 
-    profile_user = {
-        "initials": "AM",
-        "name": "Asha Mehta",
-        "email": "asha@example.com",
-        "member_since": "12 Jan 2026",
-    }
-    summary = {"total_spent": 2400, "transaction_count": 4, "top_category": "Food"}
+    profile_user = get_user_by_id(user_id)
+    if profile_user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    names = profile_user["name"].split()
+    initials = names[0][0] if names else ""
+    if len(names) > 1:
+        initials += names[-1][0]
+    profile_user["initials"] = initials.upper()
+    summary = get_summary_stats(user_id)
     transactions = [
-        {"date": "18 Nov 2026", "description": "Groceries", "category": "Food",
-         "category_slug": "food", "amount": 1200},
-        {"date": "16 Nov 2026", "description": "Metro top-up", "category": "Transport",
-         "category_slug": "transport", "amount": 600},
-        {"date": "14 Nov 2026", "description": "Stationery", "category": "Shopping",
-         "category_slug": "shopping", "amount": 450},
-        {"date": "12 Nov 2026", "description": "Coffee", "category": "Food",
-         "category_slug": "food", "amount": 150},
+        {
+            **transaction,
+            "date": datetime.fromisoformat(transaction["date"]).strftime("%d %b %Y"),
+            "description": transaction["description"] or "—",
+            "category_slug": category_slug(transaction["category"]),
+        }
+        for transaction in get_recent_transactions(user_id)
     ]
     category_totals = [
-        {"category": "Food", "category_slug": "food", "amount": 1350},
-        {"category": "Transport", "category_slug": "transport", "amount": 600},
-        {"category": "Shopping", "category_slug": "shopping", "amount": 450},
+        {
+            "category": item["name"],
+            "category_slug": category_slug(item["name"]),
+            "amount": item["amount"],
+            "pct": item["pct"],
+        }
+        for item in get_category_breakdown(user_id)
     ]
     return render_template(
         "profile.html", profile_user=profile_user, summary=summary,
