@@ -1,13 +1,46 @@
+import os
 import re
+import secrets
 import sqlite3
 from contextlib import closing
 
-from flask import Flask, redirect, render_template, request, url_for
-from werkzeug.security import generate_password_hash
+
+from flask import Flask, abort, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import get_db, init_db, seed_db
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "")
+if not app.secret_key.strip() and __name__ == "__main__" and os.name == "nt":
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as user_environment:
+            key, _ = winreg.QueryValueEx(user_environment, "SECRET_KEY")
+            if isinstance(key, str):
+                app.secret_key = key
+    except FileNotFoundError:
+        pass
+
+if not app.secret_key.strip():
+    raise RuntimeError("Set the SECRET_KEY environment variable before starting Spendly.")
+
+
+def auth_csrf_token():
+    if "auth_csrf_token" not in session:
+        session["auth_csrf_token"] = secrets.token_urlsafe()
+    return session["auth_csrf_token"]
+
+
+def validate_auth_csrf_token():
+    expected = session.get("auth_csrf_token")
+    submitted = request.form.get("csrf_token", "").encode("utf-8")
+    if not expected or not secrets.compare_digest(expected.encode("ascii"), submitted):
+        abort(400, "Invalid form token. Reload the page and try again.")
+
+
+app.jinja_env.globals["auth_csrf_token"] = auth_csrf_token
 
 with app.app_context():
     init_db()
@@ -35,6 +68,9 @@ def privacy():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if "user_id" in session:
+        return redirect(url_for("landing"), code=303 if request.method == "POST" else 302)
+
     if request.method != "POST":
         return render_template("register.html")
 
@@ -77,19 +113,50 @@ def register():
     return redirect(url_for("login"), code=303)
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if request.method != "POST":
+        if "user_id" in session:
+            return redirect(url_for("landing"))
+        return render_template("login.html")
+
+    validate_auth_csrf_token()
+    if "user_id" in session:
+        return redirect(url_for("landing"), code=303)
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    if not email or not password:
+        return render_template(
+            "login.html", email=email, error="Enter your email address and password."
+        ), 400
+
+    with closing(get_db()) as connection:
+        user = connection.execute(
+            "SELECT id, password_hash FROM users WHERE email = ? COLLATE NOCASE", (email,)
+        ).fetchone()
+    if user is None or not check_password_hash(user["password_hash"], password):
+        return render_template(
+            "login.html", email=email, error="Incorrect email address or password."
+        ), 401
+
+    session.clear()
+    session["user_id"] = user["id"]
+    return redirect(url_for("landing"), code=303)
+
+
+@app.post("/logout")
+def logout():
+    if "user_id" not in session:
+        return redirect(url_for("login"), code=303)
+    validate_auth_csrf_token()
+    session.clear()
+    return redirect(url_for("landing"), code=303)
 
 
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/logout")
-def logout():
-    return "Logout — coming in Step 3"
-
 
 @app.route("/profile")
 def profile():

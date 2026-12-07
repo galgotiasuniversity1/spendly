@@ -94,7 +94,8 @@ def test_seed_rolls_back_after_expense_failure(database_path):
         assert connection.execute("SELECT COUNT(*) FROM expenses").fetchone()[0] == 0
 
 
-def test_app_initializes_database_on_import(database_path):
+def test_app_initializes_database_on_import(database_path, monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "database-test-key")
     app_path = Path(__file__).resolve().parents[1] / "app.py"
     app = runpy.run_path(str(app_path))["app"]
     assert database_path.is_file()
