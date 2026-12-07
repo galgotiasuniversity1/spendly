@@ -12,6 +12,7 @@ Run these commands from the repository root.
 
 - `python -m venv venv` creates a local virtual environment. On Windows, activate it with `.\venv\Scripts\Activate.ps1`.
 - `python -m pip install -r requirements.txt` installs the pinned dependencies.
+- Set `$env:SECRET_KEY` in PowerShell to a private random value before starting Flask. Reuse the same value across local restarts to keep sessions valid. Generate a value with `python -c "import secrets; print(secrets.token_hex(32))"` and keep it outside version control. Set `SECRET_KEY` in the deployment environment as well.
 - `python app.py` starts Flask in debug mode at `http://127.0.0.1:5001`. The app serves templates and static assets directly, so there is no separate frontend build.
 
 ## Coding Style

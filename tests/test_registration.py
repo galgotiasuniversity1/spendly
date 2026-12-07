@@ -11,6 +11,7 @@ from database import db
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "registration-test-key")
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "registration.db")
     return runpy.run_path(str(Path(__file__).resolve().parents[1] / "app.py"))["app"]
 
