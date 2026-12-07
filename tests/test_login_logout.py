@@ -30,8 +30,8 @@ def test_registered_user_can_sign_in_and_sign_out(client):
         "email": " ADITI@example.com ", "password": password,
         "csrf_token": form_token(response),
     })
-    assert (response.status_code, response.location) == (303, "/")
-    assert client.get("/login").location == "/"
+    assert (response.status_code, response.location) == (303, "/profile")
+    assert client.get("/login").location == "/profile"
     assert b"Sign out" in client.get("/privacy").data
     landing = client.get("/")
     assert b'action="/logout"' in landing.data
@@ -82,10 +82,10 @@ def test_signed_in_user_cannot_open_or_submit_registration(client):
     }).status_code == 303
 
     response = client.get("/register")
-    assert (response.status_code, response.location) == (302, "/")
+    assert (response.status_code, response.location) == (302, "/profile")
     response = client.post("/register", data={
         "name": "Aditi", "email": "aditi@example.com", "password": "long-enough",
     })
-    assert (response.status_code, response.location) == (303, "/")
+    assert (response.status_code, response.location) == (303, "/profile")
     with db.get_db() as connection:
         assert connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
