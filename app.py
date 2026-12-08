@@ -3,7 +3,7 @@ import re
 import secrets
 import sqlite3
 from contextlib import closing
-from datetime import datetime
+from datetime import date, datetime
 
 
 from flask import Flask, abort, redirect, render_template, request, session, url_for
@@ -170,6 +170,26 @@ def category_slug(category):
     return slug if slug in {"food", "transport", "shopping"} else "other"
 
 
+def profile_date_filter():
+    bounds = {}
+    errors = {}
+    for field, label in (("start_date", "start"), ("end_date", "end")):
+        value = request.args.get(field, "")
+        bounds[field] = None
+        if value:
+            try:
+                if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+                    raise ValueError
+                bounds[field] = date.fromisoformat(value).isoformat()
+            except ValueError:
+                errors[field] = f"Enter a valid {label} date in YYYY-MM-DD format."
+
+    start, end = bounds["start_date"], bounds["end_date"]
+    if start and end and start > end:
+        errors["end_date"] = "End date must be on or after start date."
+    return bounds, errors
+
+
 @app.route("/profile")
 def profile():
     user_id = session.get("user_id")
@@ -186,7 +206,16 @@ def profile():
     if len(names) > 1:
         initials += names[-1][0]
     profile_user["initials"] = initials.upper()
-    summary = get_summary_stats(user_id)
+    bounds, errors = profile_date_filter()
+    filter_context = {
+        "date_bounds": bounds,
+        "date_errors": errors,
+        "date_filter_active": any(bounds.values()),
+    }
+    if errors:
+        return render_template("profile.html", profile_user=profile_user, **filter_context), 400
+
+    summary = get_summary_stats(user_id, **bounds)
     transactions = [
         {
             **transaction,
@@ -194,7 +223,7 @@ def profile():
             "description": transaction["description"] or "—",
             "category_slug": category_slug(transaction["category"]),
         }
-        for transaction in get_recent_transactions(user_id)
+        for transaction in get_recent_transactions(user_id, **bounds)
     ]
     category_totals = [
         {
@@ -203,11 +232,11 @@ def profile():
             "amount": item["amount"],
             "pct": item["pct"],
         }
-        for item in get_category_breakdown(user_id)
+        for item in get_category_breakdown(user_id, **bounds)
     ]
     return render_template(
         "profile.html", profile_user=profile_user, summary=summary,
-        transactions=transactions, category_totals=category_totals,
+        transactions=transactions, category_totals=category_totals, **filter_context,
     )
 
 

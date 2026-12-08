@@ -1,4 +1,3 @@
-
 ---
 name: code-review-feature
 description: Runs parallel security and quality code review for a specific Spendly feature. Pass the spec name, e.g. $code-review-feature 03-login.

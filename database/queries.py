@@ -19,45 +19,63 @@ def get_user_by_id(user_id):
     }
 
 
-def get_recent_transactions(user_id, limit=10):
+def _expense_filter(user_id, start_date, end_date):
+    predicate = "user_id = ?"
+    params = [user_id]
+    if start_date is not None:
+        predicate += " AND date >= ?"
+        params.append(start_date)
+    if end_date is not None:
+        predicate += " AND date <= ?"
+        params.append(end_date)
+    return predicate, params
+
+
+def get_recent_transactions(user_id, limit=10, *, start_date=None, end_date=None):
+    predicate, params = _expense_filter(user_id, start_date, end_date)
     with closing(get_db()) as connection:
         rows = connection.execute(
-            """
+            f"""
             SELECT date, description, category, amount
-            FROM expenses WHERE user_id = ?
+            FROM expenses WHERE {predicate}
             ORDER BY date DESC, id DESC LIMIT ?
             """,
-            (user_id, limit),
+            (*params, limit),
         ).fetchall()
     return [dict(row) for row in rows]
 
 
-def get_summary_stats(user_id):
+def get_summary_stats(user_id, *, start_date=None, end_date=None):
+    predicate, params = _expense_filter(user_id, start_date, end_date)
     with closing(get_db()) as connection:
         summary = connection.execute(
-            """
+            f"""
+            WITH filtered AS (
+                SELECT amount, category FROM expenses WHERE {predicate}
+            )
             SELECT COALESCE(SUM(amount), 0) AS total_spent,
                    COUNT(*) AS transaction_count,
                    COALESCE((
-                       SELECT category FROM expenses WHERE user_id = ?
+                       SELECT category FROM filtered
                        GROUP BY category ORDER BY SUM(amount) DESC, category LIMIT 1
                    ), '—') AS top_category
-            FROM expenses WHERE user_id = ?
+            FROM filtered
             """,
-            (user_id, user_id),
+            params,
         ).fetchone()
     return dict(summary)
 
 
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, *, start_date=None, end_date=None):
+    predicate, params = _expense_filter(user_id, start_date, end_date)
     with closing(get_db()) as connection:
         rows = connection.execute(
-            """
+            f"""
             SELECT category AS name, SUM(amount) AS amount
-            FROM expenses WHERE user_id = ?
+            FROM expenses WHERE {predicate}
             GROUP BY category ORDER BY amount DESC, name
             """,
-            (user_id,),
+            params,
         ).fetchall()
     if not rows:
         return []
