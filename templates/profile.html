@@ -21,63 +21,84 @@
             </div>
         </section>
 
-        <dl class="profile-stats" aria-label="Spending summary">
-            <div class="stat-card">
-                <dt>Total spent</dt>
-                <dd class="profile-money">₹{{ '{:,.2f}'.format(summary.total_spent) }}</dd>
-            </div>
-            <div class="stat-card">
-                <dt>Transactions</dt>
-                <dd>{{ summary.transaction_count }}</dd>
-            </div>
-            <div class="stat-card">
-                <dt>Top category</dt>
-                <dd>{{ summary.top_category }}</dd>
-            </div>
-        </dl>
-
-        <div class="profile-details">
-            <section class="profile-section" aria-labelledby="recent-transactions">
-                <h2 id="recent-transactions">Recent transactions</h2>
-                <div class="tx-table-wrapper" tabindex="0" role="region" aria-labelledby="recent-transactions">
-                    <table class="tx-table" aria-labelledby="recent-transactions">
-                        <thead>
-                            <tr>
-                                <th scope="col">Date</th>
-                                <th scope="col">Description</th>
-                                <th scope="col">Category</th>
-                                <th scope="col" class="tx-amount">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for transaction in transactions %}
-                                <tr>
-                                    <td class="tx-date">{{ transaction.date }}</td>
-                                    <td>{{ transaction.description }}</td>
-                                    <td><span class="cat-badge cat-badge--{{ transaction.category_slug }}">{{ transaction.category }}</span></td>
-                                    <td class="tx-amount profile-money">₹{{ '{:,.2f}'.format(transaction.amount) }}</td>
-                                </tr>
-                            {% else %}
-                                <tr><td colspan="4">No transactions yet.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+        <form class="profile-section profile-date-filter" method="get"
+              action="{{ url_for('profile') }}" aria-label="Filter expenses by date">
+            {% for field, label in [('start_date', 'Start date'), ('end_date', 'End date')] %}
+                <div class="profile-date-field">
+                    <label for="{{ field }}">{{ label }}</label>
+                    <input type="date" id="{{ field }}" name="{{ field }}"
+                           value="{{ date_bounds[field] or '' }}"
+                           {% if field in date_errors %}aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}>
+                    {% if field in date_errors %}
+                        <p id="{{ field }}-error">{{ date_errors[field] }}</p>
+                    {% endif %}
                 </div>
-            </section>
+            {% endfor %}
+            <div class="profile-date-actions">
+                <button type="submit">Apply</button>
+                <a href="{{ url_for('profile') }}">Clear</a>
+            </div>
+        </form>
 
-            <section class="profile-section" aria-labelledby="category-breakdown">
-                <h2 id="category-breakdown">Category breakdown</h2>
-                <ul class="profile-categories">
-                    {% for item in category_totals %}
-                        <li>
-                            <span class="cat-badge cat-badge--{{ item.category_slug }}">{{ item.category }}</span>
-                            <span class="profile-money">₹{{ '{:,.2f}'.format(item.amount) }} ({{ item.pct }}%)</span>
-                        </li>
-                    {% else %}
-                        <li>No category totals yet.</li>
-                    {% endfor %}
-                </ul>
-            </section>
-        </div>
+        {% if not date_errors %}
+            <dl class="profile-stats" aria-label="Spending summary">
+                <div class="stat-card">
+                    <dt>Total spent</dt>
+                    <dd class="profile-money">₹{{ '{:,.2f}'.format(summary.total_spent) }}</dd>
+                </div>
+                <div class="stat-card">
+                    <dt>Transactions</dt>
+                    <dd>{{ summary.transaction_count }}</dd>
+                </div>
+                <div class="stat-card">
+                    <dt>Top category</dt>
+                    <dd>{{ summary.top_category }}</dd>
+                </div>
+            </dl>
+
+            <div class="profile-details">
+                <section class="profile-section" aria-labelledby="recent-transactions">
+                    <h2 id="recent-transactions">Recent transactions</h2>
+                    <div class="tx-table-wrapper" tabindex="0" role="region" aria-labelledby="recent-transactions">
+                        <table class="tx-table" aria-labelledby="recent-transactions">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Description</th>
+                                    <th scope="col">Category</th>
+                                    <th scope="col" class="tx-amount">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in transactions %}
+                                    <tr>
+                                        <td class="tx-date">{{ transaction.date }}</td>
+                                        <td>{{ transaction.description }}</td>
+                                        <td><span class="cat-badge cat-badge--{{ transaction.category_slug }}">{{ transaction.category }}</span></td>
+                                        <td class="tx-amount profile-money">₹{{ '{:,.2f}'.format(transaction.amount) }}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="4">{{ 'No transactions in this date range.' if date_filter_active else 'No transactions yet.' }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="profile-section" aria-labelledby="category-breakdown">
+                    <h2 id="category-breakdown">Category breakdown</h2>
+                    <ul class="profile-categories">
+                        {% for item in category_totals %}
+                            <li>
+                                <span class="cat-badge cat-badge--{{ item.category_slug }}">{{ item.category }}</span>
+                                <span class="profile-money">₹{{ '{:,.2f}'.format(item.amount) }} ({{ item.pct }}%)</span>
+                            </li>
+                        {% else %}
+                            <li>{{ 'No category totals in this date range.' if date_filter_active else 'No category totals yet.' }}</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

@@ -127,3 +127,52 @@
     .profile-section,
     .stat-card { padding: 1rem; }
 }
+
+.profile-date-filter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: start;
+    gap: 1rem;
+}
+
+.profile-date-field {
+    display: grid;
+    min-width: 0;
+    gap: 0.35rem;
+}
+
+.profile-date-field input,
+.profile-date-actions button {
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--paper-card);
+    color: var(--ink-soft);
+    font: inherit;
+}
+
+.profile-date-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    align-self: start;
+    margin-top: 1.75rem;
+}
+
+.profile-date-actions button {
+    cursor: pointer;
+    background: var(--accent-light);
+    color: var(--accent);
+}
+
+.profile-date-filter :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+    .profile-date-filter { grid-template-columns: minmax(0, 1fr); }
+    .profile-date-actions { margin-top: 0; }
+}
