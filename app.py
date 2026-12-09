@@ -4,6 +4,7 @@ import secrets
 import sqlite3
 from contextlib import closing
 from datetime import date, datetime
+from decimal import Decimal
 
 
 from flask import Flask, abort, redirect, render_template, request, session, url_for
@@ -11,6 +12,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import get_db, init_db, seed_db
 from database.queries import (
+    insert_expense,
     get_category_breakdown,
     get_recent_transactions,
     get_summary_stats,
@@ -170,6 +172,12 @@ def category_slug(category):
     return slug if slug in {"food", "transport", "shopping"} else "other"
 
 
+def parse_iso_date(value):
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError
+    return date.fromisoformat(value).isoformat()
+
+
 def profile_date_filter():
     bounds = {}
     errors = {}
@@ -178,9 +186,7 @@ def profile_date_filter():
         bounds[field] = None
         if value:
             try:
-                if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
-                    raise ValueError
-                bounds[field] = date.fromisoformat(value).isoformat()
+                bounds[field] = parse_iso_date(value)
             except ValueError:
                 errors[field] = f"Enter a valid {label} date in YYYY-MM-DD format."
 
@@ -262,9 +268,62 @@ def analytics():
 # Placeholder expense routes                                         #
 # ------------------------------------------------------------------ #
 
-@app.route("/expenses/add")
+EXPENSE_CATEGORIES = ("Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other")
+MAX_EXPENSE_AMOUNT = Decimal("999999999.99")
+MAX_EXPENSE_DESCRIPTION_LENGTH = 500
+
+
+def expense_amount(value):
+    value = value.strip()
+    if not re.fullmatch(r"(?:[0-9]+(?:\.[0-9]{1,2})?|\.[0-9]{1,2})", value):
+        return None
+    decimal_amount = Decimal(value)
+    if not 0 < decimal_amount <= MAX_EXPENSE_AMOUNT:
+        return None
+    amount = float(decimal_amount)
+    if Decimal(f"{amount:.2f}") == decimal_amount:
+        return amount
+    return None
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    submitted = request.method == "POST"
+    user_id = session.get("user_id")
+    profile_user = get_user_by_id(user_id) if user_id else None
+    if profile_user is None:
+        if "user_id" in session:
+            session.clear()
+        return redirect(url_for("login"), code=303 if submitted else 302)
+
+    values = {"amount": "", "category": "", "date": date.today().isoformat(), "description": ""}
+    errors = {}
+    if submitted:
+        validate_auth_csrf_token()
+        values = {field: request.form.get(field, "") for field in values}
+        amount = expense_amount(values["amount"])
+        if amount is None:
+            errors["amount"] = (
+                f"Enter an amount from ₹0.01 to ₹{MAX_EXPENSE_AMOUNT:,.2f} "
+                "with up to two decimal places."
+            )
+        if values["category"] not in EXPENSE_CATEGORIES:
+            errors["category"] = "Choose an expense category."
+        try:
+            expense_date = parse_iso_date(values["date"])
+        except ValueError:
+            errors["date"] = "Enter a valid date in YYYY-MM-DD format."
+        if len(values["description"]) > MAX_EXPENSE_DESCRIPTION_LENGTH:
+            errors["description"] = f"Use {MAX_EXPENSE_DESCRIPTION_LENGTH} characters or fewer."
+
+        if not errors:
+            insert_expense(user_id, amount, values["category"], expense_date, values["description"].strip() or None)
+            return redirect(url_for("profile"), code=303)
+
+    return render_template(
+        "add_expense.html", profile_user=profile_user, categories=EXPENSE_CATEGORIES,
+        values=values, errors=errors, description_maxlength=MAX_EXPENSE_DESCRIPTION_LENGTH,
+    ), 400 if errors else 200
 
 
 @app.route("/expenses/<int:id>/edit")

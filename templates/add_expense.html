@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Add expense — Spendly{% endblock %}
+
+{% macro field_error(field) %}
+    {% if field in errors %}
+        <p class="auth-error" id="{{ field }}-error">{{ errors[field] }}</p>
+    {% endif %}
+{% endmacro %}
+
+{% macro error_attributes(field) -%}
+    {% if field in errors %}aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-container">
+        <div class="auth-header">
+            <h1 class="auth-title">Add expense</h1>
+        </div>
+        <div class="auth-card">
+            <form method="post" action="{{ url_for('add_expense') }}">
+                <input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
+                <div class="form-group">
+                    <label for="amount">Amount (₹)</label>
+                    <input id="amount" name="amount" class="form-input" inputmode="decimal"
+                           value="{{ values.amount }}" required {{ error_attributes('amount') }}>
+                    {{ field_error('amount') }}
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" class="form-input" required {{ error_attributes('category') }}>
+                        <option value="">Choose a category</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}"{% if values.category == category %} selected{% endif %}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ field_error('category') }}
+                </div>
+                <div class="form-group">
+                    <label for="date">Date</label>
+                    <input id="date" name="date" class="form-input" type="{{ 'text' if errors.date else 'date' }}"
+                           value="{{ values.date }}" required {{ error_attributes('date') }}>
+                    {{ field_error('date') }}
+                </div>
+                <div class="form-group">
+                    <label for="description">Description (optional)</label>
+                    <textarea id="description" name="description" class="form-input" rows="3"
+                              maxlength="{{ description_maxlength }}" {{ error_attributes('description') }}>{{ values.description }}</textarea>
+                    {{ field_error('description') }}
+                </div>
+                <button type="submit" class="btn-submit">Save expense</button>
+            </form>
+        </div>
+        <p class="auth-switch"><a href="{{ url_for('profile') }}">Cancel</a></p>
+    </div>
+</section>
+{% endblock %}

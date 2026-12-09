@@ -4,6 +4,17 @@ from datetime import datetime
 from database.db import get_db
 
 
+def insert_expense(user_id, amount, category, expense_date, description):
+    with closing(get_db()) as connection, connection:
+        connection.execute(
+            """
+            INSERT INTO expenses (user_id, amount, category, date, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_id, amount, category, expense_date, description),
+        )
+
+
 def get_user_by_id(user_id):
     with closing(get_db()) as connection:
         user = connection.execute(
