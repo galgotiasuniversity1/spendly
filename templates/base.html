@@ -23,6 +23,7 @@
                     <a class="nav-profile" href="{{ url_for('profile') }}"{% if request.endpoint == 'profile' %} aria-current="page"{% endif %}>
                         {{ profile_user.name if profile_user is defined else 'Profile' }}
                     </a>
+                    <a class="nav-analytics" href="{{ url_for('analytics') }}"{% if request.endpoint == 'analytics' %} aria-current="page"{% endif %}>Analytics</a>
                     <form method="POST" action="{{ url_for('logout') }}">
                         <input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
                         <button type="submit" class="nav-cta">Sign out</button>

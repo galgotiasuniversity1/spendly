@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Analytics | Spendly{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="analytics-coming-soon">
+    <section class="analytics-card" aria-labelledby="analytics-heading">
+        <img class="analytics-circle-bottom" src="{{ url_for('static', filename='analytics-bottom-circle.svg') }}" alt="" width="208" height="208">
+        <img class="analytics-circle-top" src="{{ url_for('static', filename='analytics-top-circle.svg') }}" alt="" width="236" height="236">
+        <div class="analytics-status">
+            <div class="analytics-clock">
+                <img src="{{ url_for('static', filename='analytics-clock.svg') }}" alt="" width="36" height="36">
+            </div>
+            <p class="analytics-badge">Coming soon</p>
+        </div>
+        <div class="analytics-message">
+            <h1 id="analytics-heading">Advanced Analytics</h1>
+            <p>We're working on powerful insights and visualizations to help you understand your spending patterns better.</p>
+        </div>
+        <div class="analytics-note">
+            <img src="{{ url_for('static', filename='analytics-dots.svg') }}" alt="" width="46" height="10">
+            <p>We're crafting something special</p>
+        </div>
+    </section>
+</div>
+{% endblock %}

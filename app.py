@@ -241,6 +241,24 @@ def profile():
 
 
 # ------------------------------------------------------------------ #
+# Analytics                                                           #
+# ------------------------------------------------------------------ #
+
+@app.route("/analytics")
+def analytics():
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    profile_user = get_user_by_id(user_id)
+    if profile_user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    return render_template("analytics.html", profile_user=profile_user)
+
+
+# ------------------------------------------------------------------ #
 # Placeholder expense routes                                         #
 # ------------------------------------------------------------------ #
 
