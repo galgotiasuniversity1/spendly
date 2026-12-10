@@ -1,0 +1,28 @@
+{
+    "hooks": {
+        "PostToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python -c \"import sys,json,subprocess; data=json.load(sys.stdin); result=subprocess.run(['git','status','--porcelain','-z'],capture_output=True,text=True); files=[f[3:] for f in result.stdout.split(chr(0)) if len(f)>3 and f.endswith('.py')]; from pathlib import Path; files=[f for f in files if Path(f).is_file()]; files and subprocess.run([sys.executable,'-m','black','--quiet',*files])\"",
+                        "timeout": 60,
+                        "statusMessage": "Formatting Python files"
+                    }
+                ]
+            }
+        ],
+        "PreToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python -c \"import sys,json,re; data=json.load(sys.stdin); cmd=json.dumps(data.get('tool_input',{})).lower(); protected=['expense_tracker.db','.env','migrations']; dangerous=r'\\b(rm|del|erase|remove-item|ri|unlink|truncate|rmdir)\\b'; blocked=next((p for p in protected if p in cmd and re.search(dangerous,cmd)),None); print(json.dumps({'hookSpecificOutput':{'hookEventName':'PreToolUse','permissionDecision':'deny','permissionDecisionReason':'BLOCKED: Cannot run destructive command on protected file: '+blocked}})) if blocked else None\"",
+                        "timeout": 10,
+                        "statusMessage": "Checking protected files"
+                    }
+                ]
+            }
+        ]
+    }
+}
