@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Add expense — Spendly{% endblock %}
+{% block title %}{{ heading }} — Spendly{% endblock %}
 
 {% macro field_error(field) %}
     {% if field in errors %}
@@ -16,10 +16,10 @@
 <section class="auth-section">
     <div class="auth-container">
         <div class="auth-header">
-            <h1 class="auth-title">Add expense</h1>
+            <h1 class="auth-title">{{ heading }}</h1>
         </div>
         <div class="auth-card">
-            <form method="post" action="{{ url_for('add_expense') }}">
+            <form method="post" action="{{ form_action }}">
                 <input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
                 <div class="form-group">
                     <label for="amount">Amount (₹)</label>

@@ -15,6 +15,30 @@ def insert_expense(user_id, amount, category, expense_date, description):
         )
 
 
+def get_expense(expense_id, user_id):
+    with closing(get_db()) as connection:
+        row = connection.execute(
+            """
+            SELECT amount, category, date, description
+            FROM expenses WHERE id = ? AND user_id = ?
+            """,
+            (expense_id, user_id),
+        ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def update_expense(expense_id, user_id, amount, category, expense_date, description):
+    with closing(get_db()) as connection, connection:
+        cursor = connection.execute(
+            """
+            UPDATE expenses SET amount = ?, category = ?, date = ?, description = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (amount, category, expense_date, description, expense_id, user_id),
+        )
+        return cursor.rowcount == 1
+
+
 def get_user_by_id(user_id):
     with closing(get_db()) as connection:
         user = connection.execute(
@@ -26,7 +50,9 @@ def get_user_by_id(user_id):
     return {
         "name": user["name"],
         "email": user["email"],
-        "member_since": datetime.fromisoformat(created_at).strftime("%B %Y") if created_at else "—",
+        "member_since": (
+            datetime.fromisoformat(created_at).strftime("%B %Y") if created_at else "—"
+        ),
     }
 
 
@@ -47,7 +73,7 @@ def get_recent_transactions(user_id, limit=10, *, start_date=None, end_date=None
     with closing(get_db()) as connection:
         rows = connection.execute(
             f"""
-            SELECT date, description, category, amount
+            SELECT id, date, description, category, amount
             FROM expenses WHERE {predicate}
             ORDER BY date DESC, id DESC LIMIT ?
             """,
