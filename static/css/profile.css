@@ -91,6 +91,43 @@
 .tx-date { white-space: nowrap; color: var(--ink-muted); }
 .tx-amount { text-align: right; white-space: nowrap; }
 
+.tx-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.tx-action {
+    --action-color: var(--accent);
+    --action-hover: var(--accent-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--action-color);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tx-action--delete {
+    --action-color: var(--danger);
+    --action-hover: var(--danger-light);
+}
+
+.tx-action:hover {
+    background: var(--action-hover);
+    border-color: var(--action-color);
+    color: var(--action-color);
+}
+
+.tx-action:focus-visible {
+    outline: 2px solid var(--action-color);
+    outline-offset: 2px;
+}
+
 .profile-categories {
     margin-top: 1rem;
     list-style: none;
@@ -123,6 +160,7 @@
 
 @media (max-width: 640px) {
     .profile-page { padding: 2rem 1rem 3rem; }
+    .tx-actions { flex-direction: column; }
     .profile-stats { grid-template-columns: minmax(0, 1fr); }
     .profile-section,
     .stat-card { padding: 1rem; }

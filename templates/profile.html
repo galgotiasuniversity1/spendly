@@ -79,8 +79,12 @@
                                         <td><span class="cat-badge cat-badge--{{ transaction.category_slug }}">{{ transaction.category }}</span></td>
                                         <td class="tx-amount profile-money">₹{{ '{:,.2f}'.format(transaction.amount) }}</td>
                                         <td>
-                                            <a href="{{ url_for('edit_expense', id=transaction.id) }}"
-                                               aria-label="Edit expense on {{ transaction.date }} for ₹{{ '{:,.2f}'.format(transaction.amount) }}">Edit</a>
+                                            <div class="tx-actions">
+                                                <a class="tx-action" href="{{ url_for('edit_expense', id=transaction.id) }}"
+                                                   aria-label="Edit expense on {{ transaction.date }} for ₹{{ '{:,.2f}'.format(transaction.amount) }}">Edit</a>
+                                                <a class="tx-action tx-action--delete" href="{{ url_for('delete_expense', id=transaction.id) }}"
+                                                   aria-label="Delete expense on {{ transaction.date }} for ₹{{ '{:,.2f}'.format(transaction.amount) }}">Delete</a>
+                                            </div>
                                         </td>
                                     </tr>
                                 {% else %}

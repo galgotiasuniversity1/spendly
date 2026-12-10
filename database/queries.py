@@ -39,6 +39,15 @@ def update_expense(expense_id, user_id, amount, category, expense_date, descript
         return cursor.rowcount == 1
 
 
+def delete_expense(expense_id, user_id):
+    with closing(get_db()) as connection, connection:
+        cursor = connection.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        )
+        return cursor.rowcount == 1
+
+
 def get_user_by_id(user_id):
     with closing(get_db()) as connection:
         user = connection.execute(
